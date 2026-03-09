@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PedPer — Article Withdrawal Form</title>
+<script src="docx.iife.js"></script>
+<style>
+:root{
+  --dark:#3b2a7a;--med:#5c4db1;--light:#ede9f8;--line:#d8d1f2;
+  --gold:#f0a500;--text:#1a1a2e;--muted:#888;--white:#fff;
+  --ok:#1a7a3b;--ok-bg:#edf7f0;--err:#c0392b;--err-bg:#fdecea;
+  --warn:#fff8e7;--warn-bd:#e8a000;--warn-tx:#7a4a00;
+  --note:#7b5ea7;--note-bg:#f3f0fb;
+  --inp:#c5bbee;--inp-focus:#5c4db1;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Aptos','Aptos Display','Segoe UI',Arial,sans-serif;font-size:11pt;color:var(--text);background:#eae6f4;min-height:100vh;padding:0 0 60px;}
+
+.site-header{background:var(--dark);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.site-header-brand strong{font-size:14pt;display:block;color:#fff;line-height:1.2;}
+.site-header-brand span{font-size:9pt;color:#c9c0f0;font-style:italic;}
+.site-header-right{font-size:9pt;color:#c9c0f0;font-style:italic;text-align:right;}
+.gold-bar{height:4px;background:var(--gold);}
+
+.container{max-width:760px;margin:32px auto 0;padding:0 16px;}
+.intro-card{background:var(--white);border-radius:8px;border-left:5px solid var(--gold);padding:18px 22px;margin-bottom:24px;box-shadow:0 2px 12px rgba(59,42,122,.08);}
+.intro-card h1{font-size:15pt;color:var(--dark);margin-bottom:6px;}
+.intro-card p{font-size:10pt;color:#555;line-height:1.6;}
+
+.steps{display:flex;gap:0;margin-bottom:28px;}
+.step{flex:1;padding:9px 10px;background:var(--light);border:1px solid var(--line);font-size:8.5pt;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:7px;border-right:none;}
+.step:first-child{border-radius:8px 0 0 8px;}
+.step:last-child{border-radius:0 8px 8px 0;border-right:1px solid var(--line);}
+.step.active{background:var(--dark);color:#fff;border-color:var(--dark);}
+.step.done{background:var(--ok-bg);color:var(--ok);border-color:#a8d8b8;}
+.step-num{width:20px;height:20px;border-radius:50%;background:currentColor;color:#fff;display:flex;align-items:center;justify-content:center;font-size:8.5pt;flex-shrink:0;}
+.step.active .step-num{background:var(--gold);color:var(--dark);}
+.step.done .step-num{background:var(--ok);}
+
+.form-card{background:var(--white);border-radius:8px;box-shadow:0 2px 16px rgba(59,42,122,.09);overflow:hidden;margin-bottom:20px;}
+.form-section-head{background:var(--dark);padding:11px 18px;display:flex;align-items:center;justify-content:space-between;}
+.form-section-head span{font-size:11pt;font-weight:700;color:#fff;}
+.form-section-head small{font-size:9pt;color:#c9c0f0;font-style:italic;}
+.form-section-body{padding:20px 22px;}
+
+.field{margin-bottom:16px;}
+.field:last-child{margin-bottom:0;}
+label{display:block;font-size:9.5pt;font-weight:700;color:var(--dark);margin-bottom:5px;}
+label .req{color:var(--err);margin-left:2px;}
+label .hint{font-weight:400;color:var(--muted);font-size:8.5pt;margin-left:6px;}
+input[type=text],input[type=email],select,textarea{width:100%;padding:8px 11px;border:1.5px solid var(--inp);border-radius:6px;font-family:inherit;font-size:10.5pt;color:var(--text);background:#faf9fe;transition:border-color .2s,box-shadow .2s;outline:none;}
+input:focus,select:focus,textarea:focus{border-color:var(--inp-focus);box-shadow:0 0 0 3px rgba(92,77,177,.12);}
+input.error,select.error,textarea.error{border-color:var(--err);}
+textarea{resize:vertical;line-height:1.65;}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235c4db1' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;}
+.err-msg{font-size:8.5pt;color:var(--err);margin-top:4px;display:none;}
+.err-msg.show{display:block;}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:520px){.grid2{grid-template-columns:1fr;}}
+
+.note-banner{background:var(--note-bg);border-left:4px solid var(--note);border-radius:0 6px 6px 0;padding:8px 12px;font-size:9pt;color:var(--note);font-style:italic;line-height:1.5;margin-bottom:16px;}
+.note-banner::before{content:"⚑  ";font-style:normal;font-weight:700;}
+.warn-banner{background:var(--warn);border-left:4px solid var(--warn-bd);border-radius:0 6px 6px 0;padding:10px 14px;font-size:9pt;color:var(--warn-tx);line-height:1.6;margin-bottom:16px;}
+.warn-banner p{margin-bottom:6px;}
+.warn-banner p:last-child{margin-bottom:0;}
+
+/* Reason checkboxes */
+.reason-list{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;}
+.reason-item{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s;}
+.reason-item:last-child{border-bottom:none;}
+.reason-item:hover{background:var(--light);}
+.reason-item.selected{background:var(--ok-bg);}
+.reason-item input[type=radio]{width:16px;height:16px;flex-shrink:0;margin-top:2px;accent-color:var(--ok);cursor:pointer;}
+.reason-item-text{flex:1;}
+.reason-item-text strong{display:block;font-size:10pt;color:var(--text);}
+.reason-item.selected .reason-item-text strong{color:var(--ok);}
+.reason-item-text small{font-size:8.5pt;color:var(--muted);font-style:italic;}
+
+/* Co-author rows */
+.coauthor-row{display:grid;grid-template-columns:1fr 120px 90px;gap:8px;align-items:center;margin-bottom:8px;}
+.coauthor-row input{padding:7px 10px;border:1.5px solid var(--inp);border-radius:6px;font-family:inherit;font-size:10pt;background:#faf9fe;outline:none;}
+.coauthor-row input:focus{border-color:var(--inp-focus);}
+.coauthor-row .ca-remove{background:none;border:none;color:#ccc;font-size:14px;cursor:pointer;padding:0 4px;transition:color .15s;}
+.coauthor-row .ca-remove:hover{color:var(--err);}
+.ca-col-heads{display:grid;grid-template-columns:1fr 120px 90px;gap:8px;margin-bottom:6px;}
+.ca-col-heads span{font-size:8.5pt;font-weight:700;color:var(--muted);padding:0 2px;}
+.add-ca-btn{display:inline-flex;align-items:center;gap:6px;background:var(--light);border:1.5px solid var(--line);color:var(--dark);padding:6px 14px;border-radius:6px;font-family:inherit;font-size:9.5pt;font-weight:700;cursor:pointer;margin-top:4px;transition:background .15s;}
+.add-ca-btn:hover{background:var(--line);}
+
+/* Policy box */
+.policy-box{background:#faf9fe;border:1.5px solid var(--line);border-radius:8px;padding:16px 18px;}
+.policy-item{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;font-size:9.5pt;line-height:1.55;}
+.policy-item:last-child{margin-bottom:0;}
+.policy-item .pi-icon{font-size:14px;flex-shrink:0;margin-top:1px;}
+.policy-item.warn-item{color:var(--warn-tx);}
+.policy-item.info-item{color:#444;}
+
+/* Action bar */
+.action-bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:16px 22px;border-top:1px solid var(--line);background:#faf9fe;flex-wrap:wrap;}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:7px;font-family:inherit;font-size:11pt;font-weight:700;cursor:pointer;border:none;transition:background .2s,transform .1s;}
+.btn:active{transform:scale(.98);}
+.btn-primary{background:var(--dark);color:#fff;}
+.btn-primary:hover{background:var(--med);}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.form-err-banner{background:var(--err-bg);border:1px solid #f5b7b1;border-radius:6px;padding:10px 14px;font-size:9.5pt;color:var(--err);display:none;flex:1;}
+.form-err-banner.show{display:block;}
+.spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress-wrap{height:4px;background:var(--line);border-radius:2px;margin-top:12px;display:none;}
+.progress-bar{height:4px;background:var(--gold);border-radius:2px;width:0;transition:width .3s;}
+
+#success-screen{display:none;text-align:center;background:var(--white);border-radius:8px;box-shadow:0 2px 16px rgba(59,42,122,.09);padding:48px 32px;}
+#success-screen .tick{font-size:52px;margin-bottom:16px;}
+#success-screen h2{font-size:16pt;color:var(--ok);margin-bottom:10px;}
+#success-screen p{font-size:10.5pt;color:#555;line-height:1.7;max-width:480px;margin:0 auto 16px;}
+.btn-reset{background:var(--dark);color:#fff;border:none;padding:11px 28px;border-radius:7px;font-family:inherit;font-size:11pt;font-weight:700;cursor:pointer;margin-top:8px;}
+.site-footer{text-align:center;font-size:9pt;color:var(--muted);font-style:italic;margin-top:40px;padding:0 16px;}
+</style>
+</head>
+<body>
+
+<div class="site-header">
+  <div class="site-header-brand">
+    <strong>Pedagogical Perspective</strong>
+    <span>PedPer  •  ISSN: 2822-4841  •  Open Access  •  Double-Blind Review</span>
+  </div>
+  <div class="site-header-right">Article Withdrawal Form Generator<br>pedagogicalperspective.com</div>
+</div>
+<div class="gold-bar"></div>
+
+<div class="container">
+
+  <div class="intro-card">
+    <h1>Article Withdrawal Form Generator</h1>
+    <p>Complete the fields below to generate a formal withdrawal request. The form must be signed by all co-authors before submission. The completed Word file will be downloaded automatically and a copy sent to your email.</p>
+  </div>
+
+  <div class="steps">
+    <div class="step active" id="step1"><div class="step-num">1</div> Manuscript Info</div>
+    <div class="step" id="step2"><div class="step-num">2</div> Withdrawal Letter</div>
+    <div class="step" id="step3"><div class="step-num">3</div> Reason</div>
+    <div class="step" id="step4"><div class="step-num">4</div> Declaration</div>
+    <div class="step" id="step5"><div class="step-num">5</div> Co-Authors</div>
+  </div>
+
+  <form id="wd-form" novalidate>
+
+    <!-- ── 01 Manuscript Information ─────────────────────────── -->
+    <div class="form-card">
+      <div class="form-section-head">
+        <span>01 — Manuscript Information</span>
+        <small>Submission details</small>
+      </div>
+      <div class="form-section-body">
+        <div class="grid2">
+          <div class="field">
+            <label for="ms-id">Manuscript ID <span class="req">*</span></label>
+            <input type="text" id="ms-id" placeholder="e.g. PedPer-2025-042" required>
+            <div class="err-msg" id="err-ms-id">Please enter the manuscript ID.</div>
+          </div>
+          <div class="field">
+            <label for="ms-status">Current Status <span class="req">*</span></label>
+            <select id="ms-status" required>
+              <option value="">— Select —</option>
+              <option>Under review</option>
+              <option>Under editorial assessment</option>
+              <option>Awaiting revision</option>
+              <option>Other</option>
+            </select>
+            <div class="err-msg" id="err-ms-status">Please select the current status.</div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ms-title">Manuscript Title <span class="req">*</span></label>
+          <input type="text" id="ms-title" placeholder="Full title as submitted" required>
+          <div class="err-msg" id="err-ms-title">Please enter the manuscript title.</div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="date-submitted">Date of Submission</label>
+            <input type="text" id="date-submitted" placeholder="dd.mm.yyyy">
+          </div>
+          <div class="field">
+            <label for="date-request">Date of This Request</label>
+            <input type="text" id="date-request" placeholder="dd.mm.yyyy">
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="corr-author">Corresponding Author <span class="req">*</span></label>
+            <input type="text" id="corr-author" placeholder="Full name" required>
+            <div class="err-msg" id="err-corr-author">Please enter the corresponding author's name.</div>
+          </div>
+          <div class="field">
+            <label for="author-email">Author Email <span class="req">*</span> <span class="hint">Form will be sent here</span></label>
+            <input type="email" id="author-email" placeholder="author@university.edu" required>
+            <div class="err-msg" id="err-author-email">Please enter a valid email address.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 02 Formal Withdrawal Letter ───────────────────────── -->
+    <div class="form-card">
+      <div class="form-section-head">
+        <span>02 — Formal Withdrawal Letter</span>
+        <small>Address to the Chief Editor</small>
+      </div>
+      <div class="form-section-body">
+        <div class="note-banner">Replace all bracketed placeholders with the relevant details. The letter will appear verbatim in the generated Word document.</div>
+        <div class="field">
+          <label for="withdrawal-letter">Withdrawal Letter <span class="req">*</span></label>
+          <textarea id="withdrawal-letter" rows="9" required
+            placeholder="Dear Chief Editor,&#10;&#10;I, [Corresponding Author Full Name], writing on behalf of all co-authors, formally request the withdrawal of our manuscript titled &quot;[Manuscript Title]&quot; (Manuscript ID: [ID]), currently under review at Pedagogical Perspective.&#10;&#10;We request withdrawal because [brief reason]. We sincerely apologise for any inconvenience caused to the editorial office and the reviewers.&#10;&#10;We confirm that this manuscript has not been published and is not under consideration elsewhere.&#10;&#10;Sincerely,&#10;[Corresponding Author Full Name]&#10;[Institution], [Date]"></textarea>
+          <div class="err-msg" id="err-withdrawal-letter">Please complete the withdrawal letter.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 03 Reason for Withdrawal ──────────────────────────── -->
+    <div class="form-card">
+      <div class="form-section-head">
+        <span>03 — Reason for Withdrawal</span>
+        <small>Select primary reason and provide details</small>
+      </div>
+      <div class="form-section-body">
+        <div class="note-banner">Select the primary reason and provide a detailed explanation below. The explanation is required regardless of the reason selected.</div>
+
+        <div class="field">
+          <label>Primary Reason <span class="req">*</span></label>
+          <div class="reason-list" id="reason-list">
+            <label class="reason-item" onclick="selectReason(this)">
+              <input type="radio" name="wd-reason" value="accepted_elsewhere">
+              <div class="reason-item-text">
+                <strong>The manuscript has been accepted for publication elsewhere</strong>
+                <small>Duplicate submission / parallel submission resolved</small>
+              </div>
+            </label>
+            <label class="reason-item" onclick="selectReason(this)">
+              <input type="radio" name="wd-reason" value="significant_error">
+              <div class="reason-item-text">
+                <strong>A significant error was discovered in the data or methodology</strong>
+                <small>Flawed data, calculation error, or fundamental design flaw</small>
+              </div>
+            </label>
+            <label class="reason-item" onclick="selectReason(this)">
+              <input type="radio" name="wd-reason" value="objectives_changed">
+              <div class="reason-item-text">
+                <strong>The research objectives have materially changed</strong>
+                <small>Scope no longer fits the study or new findings supersede it</small>
+              </div>
+            </label>
+            <label class="reason-item" onclick="selectReason(this)">
+              <input type="radio" name="wd-reason" value="authorship_dispute">
+              <div class="reason-item-text">
+                <strong>Authorship dispute or unresolved co-author disagreement</strong>
+                <small>Authorship criteria (ICMJE) not met or conflict among authors</small>
+              </div>
+            </label>
+            <label class="reason-item" onclick="selectReason(this)">
+              <input type="radio" name="wd-reason" value="scope_mismatch">
+              <div class="reason-item-text">
+                <strong>The journal's scope no longer aligns with the manuscript</strong>
+                <small>Resubmission to a more appropriate venue is planned</small>
+              </div>
+            </label>
+            <label class="reason-item" onclick="selectReason(this)">
+              <input type="radio" name="wd-reason" value="ethical_concern">
+              <div class="reason-item-text">
+                <strong>Ethical concern identified after submission</strong>
+                <small>Ethics approval issue, consent problem, or IRB concern</small>
+              </div>
+            </label>
+            <label class="reason-item" onclick="selectReason(this)">
+              <input type="radio" name="wd-reason" value="institutional_requirement">
+              <div class="reason-item-text">
+                <strong>Institutional or funder requirement</strong>
+                <small>Organisation or sponsor has restricted publication</small>
+              </div>
+            </label>
+            <label class="reason-item" onclick="selectReason(this)">
+              <input type="radio" name="wd-reason" value="other">
+              <div class="reason-item-text">
+                <strong>Other — specify below</strong>
+                <small></small>
+              </div>
+            </label>
+          </div>
+          <div class="err-msg" id="err-reason">Please select a reason for withdrawal.</div>
+        </div>
+
+        <div class="field">
+          <label for="reason-detail">Detailed Explanation <span class="req">*</span></label>
+          <textarea id="reason-detail" rows="5" required
+            placeholder="Provide a clear and detailed explanation of the withdrawal reason. Include any relevant context, dates, or supporting information that will help the editorial office process the request."></textarea>
+          <div class="err-msg" id="err-reason-detail">Please provide a detailed explanation.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 04 Corresponding Author Declaration ────────────────── -->
+    <div class="form-card">
+      <div class="form-section-head">
+        <span>04 — Corresponding Author Declaration</span>
+        <small>Confirmation of accuracy and consent</small>
+      </div>
+      <div class="form-section-body">
+        <div class="warn-banner">
+          <p>⚿ By submitting this form, the corresponding author confirms that: (1) the information provided is accurate and complete; (2) all co-authors have been informed of and have consented to this withdrawal request; (3) the manuscript has not been published elsewhere; and (4) there are no ethical obligations that prevent withdrawal.</p>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="decl-name">Corresponding Author Full Name <span class="req">*</span></label>
+            <input type="text" id="decl-name" placeholder="Full name" required>
+            <div class="err-msg" id="err-decl-name">Please enter the author's name.</div>
+          </div>
+          <div class="field">
+            <label for="decl-email">Email <span class="req">*</span></label>
+            <input type="email" id="decl-email" placeholder="email@institution.edu" required>
+            <div class="err-msg" id="err-decl-email">Please enter a valid email.</div>
+          </div>
+        </div>
+        <div class="field" style="max-width:240px;">
+          <label for="decl-date">Declaration Date</label>
+          <input type="text" id="decl-date" placeholder="dd.mm.yyyy">
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 05 Co-Author Consent ───────────────────────────────── -->
+    <div class="form-card">
+      <div class="form-section-head">
+        <span>05 — Co-Author Consent</span>
+        <small>All co-authors must be listed</small>
+      </div>
+      <div class="form-section-body">
+        <div class="note-banner">All co-authors must individually confirm their agreement to withdraw the manuscript. Enter each co-author's full name and confirmation date below.</div>
+        <div class="ca-col-heads">
+          <span>Full Name</span>
+          <span>Consent Date</span>
+          <span></span>
+        </div>
+        <div id="ca-rows"></div>
+        <button type="button" class="add-ca-btn" onclick="addCARow()">＋ Add Co-Author</button>
+      </div>
+    </div>
+
+    <!-- ── 06 Editorial Policy ────────────────────────────────── -->
+    <div class="form-card">
+      <div class="form-section-head">
+        <span>06 — Editorial Policy on Withdrawal</span>
+        <small>Please read before submitting</small>
+      </div>
+      <div class="form-section-body">
+        <div class="policy-box">
+          <div class="policy-item warn-item">
+            <span class="pi-icon">⚠</span>
+            <span>An article cannot be withdrawn after the corresponding author has been notified of acceptance. Once accepted, the article will proceed to publication regardless of any withdrawal request.</span>
+          </div>
+          <div class="policy-item warn-item">
+            <span class="pi-icon">⚠</span>
+            <span>A fee may be charged for withdrawal requests submitted more than 15 days after the manuscript entered peer review, to cover editorial processing costs.</span>
+          </div>
+          <div class="policy-item info-item">
+            <span class="pi-icon">ℹ</span>
+            <span>A submitted manuscript will not be withdrawn from peer review until a complete and signed withdrawal form has been received and acknowledged by the editorial office.</span>
+          </div>
+          <div class="policy-item info-item">
+            <span class="pi-icon">ℹ</span>
+            <span>Authors must not assume their manuscript has been withdrawn until they have received a formal acknowledgement from the editorial office.</span>
+          </div>
+          <div class="policy-item info-item">
+            <span class="pi-icon">ℹ</span>
+            <span>The Chief Editor must be informed via this signed form, with valid rationale, before any withdrawal is processed. Requests by email alone will not be accepted.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Action bar ─────────────────────────────────────────── -->
+    <div class="form-card">
+      <div class="action-bar">
+        <div id="form-err-banner" class="form-err-banner">Please fill in all required fields before submitting.</div>
+        <button type="submit" class="btn btn-primary" id="submit-btn">
+          <span id="submit-label">⬇ Download Form &amp; Send Email</span>
+          <div class="spinner" id="submit-spinner"></div>
+        </button>
+      </div>
+      <div style="padding:0 22px 16px;">
+        <div class="progress-wrap" id="progress-wrap">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+      </div>
+    </div>
+
+  </form>
+
+  <!-- Success -->
+  <div id="success-screen">
+    <div class="tick">✅</div>
+    <h2>Form Ready!</h2>
+    <p>Your Article Withdrawal Form has been downloaded. A copy has been sent to <strong id="success-email"></strong>.</p>
+    <p style="font-size:9.5pt;">Please submit the signed form to <a href="mailto:editor@pedagogicalperspective.com" style="color:var(--med)">editor@pedagogicalperspective.com</a> together with any supporting documentation.</p>
+    <button class="btn-reset" onclick="resetForm()">← Start Over</button>
+  </div>
+
+  <div class="site-footer">
+    Pedagogical Perspective (PedPer)  •  editor@pedagogicalperspective.com  •  Ordu University, Türkiye
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// Reason selection
+// ═══════════════════════════════════════════════════════════════
+function selectReason(el){
+  document.querySelectorAll('.reason-item').forEach(r=>r.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('err-reason').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Co-author rows
+// ═══════════════════════════════════════════════════════════════
+let caCounter = 0;
+function addCARow(name='', date=''){
+  caCounter++;
+  const id = 'ca-'+caCounter;
+  const div = document.createElement('div');
+  div.className='coauthor-row'; div.id=id;
+  div.innerHTML=`
+    <input type="text" placeholder="Co-author full name" value="${name}">
+    <input type="text" placeholder="dd.mm.yyyy" value="${date}" style="text-align:center;">
+    <button type="button" class="ca-remove" onclick="removeCA('${id}')">✕ Remove</button>`;
+  document.getElementById('ca-rows').appendChild(div);
+}
+function removeCA(id){ const el=document.getElementById(id); if(el) el.remove(); }
+
+// ═══════════════════════════════════════════════════════════════
+// Set today's date
+// ═══════════════════════════════════════════════════════════════
+(function(){
+  const d=new Date();
+  const today=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+  document.getElementById('date-request').value=today;
+  document.getElementById('decl-date').value=today;
+})();
+
+// ═══════════════════════════════════════════════════════════════
+// Reason labels map
+// ═══════════════════════════════════════════════════════════════
+const REASON_LABELS = {
+  accepted_elsewhere:    'The manuscript has been accepted for publication elsewhere',
+  significant_error:     'A significant error was discovered in the data or methodology',
+  objectives_changed:    'The research objectives have materially changed',
+  authorship_dispute:    'Authorship dispute or unresolved co-author disagreement',
+  scope_mismatch:        "The journal's scope no longer aligns with the manuscript",
+  ethical_concern:       'Ethical concern identified after submission',
+  institutional_requirement: 'Institutional or funder requirement',
+  other:                 'Other — see detailed explanation below',
+};
+
+// ═══════════════════════════════════════════════════════════════
+// Validation
+// ═══════════════════════════════════════════════════════════════
+function setErr(id,msg){ const e=document.getElementById('err-'+id),i=document.getElementById(id); if(e){e.textContent=msg||e.textContent;e.classList.add('show');} if(i)i.classList.add('error'); }
+function clrErr(id){ const e=document.getElementById('err-'+id),i=document.getElementById(id); if(e)e.classList.remove('show'); if(i)i.classList.remove('error'); }
+
+function validate(){
+  let ok=true;
+  [['ms-id','Please enter the manuscript ID.'],
+   ['ms-status','Please select the current status.'],
+   ['ms-title','Please enter the manuscript title.'],
+   ['corr-author','Please enter the corresponding author.'],
+   ['author-email','Please enter a valid email address.'],
+   ['withdrawal-letter','Please complete the withdrawal letter.'],
+   ['reason-detail','Please provide a detailed explanation.'],
+   ['decl-name','Please enter the author name.'],
+   ['decl-email','Please enter a valid email.'],
+  ].forEach(([id,msg])=>{ const el=document.getElementById(id); if(!el||!el.value.trim()){setErr(id,msg);ok=false;}else clrErr(id); });
+  // Email format
+  ['author-email','decl-email'].forEach(id=>{ const el=document.getElementById(id); if(el&&el.value.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value)){setErr(id,'Please enter a valid email address.');ok=false;} });
+  // Reason
+  if(!document.querySelector('input[name="wd-reason"]:checked')){
+    document.getElementById('err-reason').classList.add('show'); ok=false;
+  }
+  return ok;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Progress
+// ═══════════════════════════════════════════════════════════════
+function setProgress(p){ document.getElementById('progress-wrap').style.display='block'; document.getElementById('progress-bar').style.width=p+'%'; }
+
+// ═══════════════════════════════════════════════════════════════
+// DOCX generation
+// ═══════════════════════════════════════════════════════════════
+async function buildDocx(data){
+  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,
+         AlignmentType,BorderStyle,WidthType,ShadingType,VerticalAlign} = docx;
+
+  const DARK='3B2A7A',MED='5C4DB1',GOLD='F0A500',WHITE='FFFFFF',
+        LIGHT='EDE9F8',LINE='D8D1F2',MUTED='888888',METABD='7C6FC4',
+        WARN='FFF8E7',WARNBD='E8A000',WARNTEXT='7A4A00';
+  const A4W=11906,A4H=16838,MAR=1134,CW=A4W-MAR*2;
+
+  const F=(t,o={})=>new TextRun({text:t,font:'Aptos',size:22,...o});
+  const FB=(t,o={})=>F(t,{bold:true,...o});
+  const FI=(t,o={})=>F(t,{italics:true,...o});
+  const noBd=()=>({style:BorderStyle.NONE,size:0,color:WHITE});
+  const sBd=(c,sz=4)=>({style:BorderStyle.SINGLE,size:sz,color:c});
+  const cm=(t,l,b,r)=>({top:t,left:l,bottom:b,right:r});
+  const sp=(n=120)=>new Paragraph({children:[F(' ')],spacing:{before:n,after:0,line:240,lineRule:'auto'}});
+
+  function secBar(title,hint=''){
+    const W1=Math.round(CW*.62),W2=CW-W1;
+    return new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[W1,W2],rows:[new TableRow({children:[
+      new TableCell({width:{size:W1,type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(120,220,120,220),verticalAlign:VerticalAlign.CENTER,borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FB(title,{color:WHITE,size:24})],spacing:{line:276,lineRule:'auto'}})]}),
+      new TableCell({width:{size:W2,type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(120,220,120,220),verticalAlign:VerticalAlign.CENTER,borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FI(hint,{color:'C9C0F0',size:18})],alignment:AlignmentType.RIGHT,spacing:{line:276,lineRule:'auto'}})]})
+    ]})]});
+  }
+
+  function wrapCell(children,bg=WHITE,leftSz=12){
+    return new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[CW],rows:[new TableRow({children:[new TableCell({width:{size:CW,type:WidthType.DXA},shading:{fill:bg,type:ShadingType.CLEAR},margins:cm(140,220,140,220),borders:{top:sBd(METABD),left:{style:BorderStyle.SINGLE,size:leftSz,color:MED},bottom:sBd(MED,6),right:noBd()},children})]})]});
+  }
+
+  function warnCell(text){
+    return new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[CW],rows:[new TableRow({children:[new TableCell({width:{size:CW,type:WidthType.DXA},shading:{fill:WARN,type:ShadingType.CLEAR},margins:cm(90,220,90,220),borders:{top:sBd(WARNBD),left:{style:BorderStyle.SINGLE,size:16,color:WARNBD},bottom:sBd(WARNBD),right:noBd()},children:[new Paragraph({children:[FI(text,{color:WARNTEXT,size:20})],spacing:{before:40,after:40,line:276,lineRule:'auto'}})]})]})]});
+  }
+
+  function metaRow(pairs,cols=2){
+    const colW=Math.floor(CW/cols);
+    const rows=[];
+    for(let i=0;i<pairs.length;i+=cols){
+      const slice=pairs.slice(i,i+cols);
+      rows.push(new TableRow({children:slice.map(([label,val],ci)=>new TableCell({
+        width:{size:colW,type:WidthType.DXA},
+        shading:{fill:ci%2===0?LIGHT:WHITE,type:ShadingType.CLEAR},
+        margins:cm(80,160,80,160),
+        borders:{top:sBd(METABD),left:sBd(METABD),bottom:sBd(LINE),right:sBd(METABD)},
+        children:[
+          new Paragraph({children:[FB(label,{color:DARK,size:18})],spacing:{after:40,line:276,lineRule:'auto'}}),
+          new Paragraph({children:[FI(val||'—',{color:'444444',size:20})],spacing:{line:276,lineRule:'auto'}})
+        ]
+      }))}));
+    }
+    return new Table({width:{size:CW,type:WidthType.DXA},columnWidths:Array(cols).fill(colW),rows});
+  }
+
+  // Reason checkbox table
+  function reasonTable(selectedVal){
+    const reasons=[
+      ['accepted_elsewhere','The manuscript has been accepted for publication elsewhere','Duplicate submission / parallel submission resolved'],
+      ['significant_error','A significant error was discovered in the data or methodology','Flawed data, calculation error, or fundamental design flaw'],
+      ['objectives_changed','The research objectives have materially changed','Scope no longer fits the study or new findings supersede it'],
+      ['authorship_dispute','Authorship dispute or unresolved co-author disagreement','Authorship criteria (ICMJE) not met or conflict among authors'],
+      ['scope_mismatch',"The journal's scope no longer aligns with the manuscript",'Resubmission to a more appropriate venue is planned'],
+      ['ethical_concern','Ethical concern identified after submission','Ethics approval issue, consent problem, or IRB concern'],
+      ['institutional_requirement','Institutional or funder requirement','Organisation or sponsor has restricted publication'],
+      ['other','Other — specify below',''],
+    ];
+    const W=[420,Math.round((CW-420)/2),Math.round((CW-420)/2)];
+    return new Table({
+      width:{size:CW,type:WidthType.DXA},columnWidths:W,
+      rows:[
+        // header
+        new TableRow({children:[
+          new TableCell({width:{size:W[0],type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(70,120,70,120),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[F('')],spacing:{line:240,lineRule:'auto'}})]}),
+          new TableCell({width:{size:W[1],type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(70,120,70,120),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FB('Reason for Withdrawal',{color:WHITE,size:20})],spacing:{line:276,lineRule:'auto'}})]}),
+          new TableCell({width:{size:W[2],type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(70,120,70,120),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FB('Clarification / Guidance',{color:'C9C0F0',size:20})],spacing:{line:276,lineRule:'auto'}})]})
+        ]}),
+        ...reasons.map(([val,reason,guidance],ri)=>{
+          const selected=val===selectedVal;
+          const bg=ri%2===0?LIGHT:WHITE;
+          return new TableRow({children:[
+            new TableCell({width:{size:W[0],type:WidthType.DXA},shading:{fill:selected?'D4EEDB':bg,type:ShadingType.CLEAR},margins:cm(70,120,70,120),verticalAlign:VerticalAlign.CENTER,borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[F(selected?'☑':'☐',{size:24,color:selected?'1A7A3B':MUTED})],alignment:AlignmentType.CENTER,spacing:{line:276,lineRule:'auto'}})]}),
+            new TableCell({width:{size:W[1],type:WidthType.DXA},shading:{fill:selected?'D4EEDB':bg,type:ShadingType.CLEAR},margins:cm(70,120,70,120),borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[selected?FB(reason,{color:'1A7A3B',size:20}):F(reason,{size:20})],alignment:AlignmentType.JUSTIFIED,spacing:{line:480,lineRule:'auto'}})]}),
+            new TableCell({width:{size:W[2],type:WidthType.DXA},shading:{fill:selected?'D4EEDB':bg,type:ShadingType.CLEAR},margins:cm(70,120,70,120),borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[FI(guidance||'—',{color:MUTED,size:18})],spacing:{line:276,lineRule:'auto'}})]})
+          ]});
+        })
+      ]
+    });
+  }
+
+  // Co-author consent table
+  function coauthorTable(coauthors){
+    const W=[Math.round(CW*.45),Math.round(CW*.3),CW-Math.round(CW*.45)-Math.round(CW*.3)];
+    const hdrRow=new TableRow({children:[
+      new TableCell({width:{size:W[0],type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FB('Full Name',{color:WHITE,size:20})],spacing:{line:276,lineRule:'auto'}})]}),
+      new TableCell({width:{size:W[1],type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FB('Consent',{color:WHITE,size:20})],spacing:{line:276,lineRule:'auto'}})]}),
+      new TableCell({width:{size:W[2],type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FB('Date',{color:WHITE,size:20})],alignment:AlignmentType.RIGHT,spacing:{line:276,lineRule:'auto'}})]})
+    ]});
+    const dataRows=coauthors.length>0 ? coauthors.map((ca,i)=>new TableRow({children:[
+      new TableCell({width:{size:W[0],type:WidthType.DXA},shading:{fill:i%2===0?LIGHT:WHITE,type:ShadingType.CLEAR},margins:cm(70,160,70,160),borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[F(ca.name||'—',{size:20})],spacing:{line:276,lineRule:'auto'}})]}),
+      new TableCell({width:{size:W[1],type:WidthType.DXA},shading:{fill:i%2===0?WHITE:'FAFAFE',type:ShadingType.CLEAR},margins:cm(70,160,70,160),borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[F('☑  I agree',{size:20,color:'1A7A3B'})],spacing:{line:276,lineRule:'auto'}})]}),
+      new TableCell({width:{size:W[2],type:WidthType.DXA},shading:{fill:i%2===0?LIGHT:WHITE,type:ShadingType.CLEAR},margins:cm(70,160,70,160),borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[F(ca.date||'—',{size:20})],alignment:AlignmentType.RIGHT,spacing:{line:276,lineRule:'auto'}})]})
+    ]})) : [new TableRow({children:[
+      new TableCell({gridSpan:3,width:{size:CW,type:WidthType.DXA},shading:{fill:LIGHT,type:ShadingType.CLEAR},margins:cm(100,160,100,160),borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[FI('No co-authors listed.',{color:MUTED,size:20})],alignment:AlignmentType.CENTER,spacing:{line:276,lineRule:'auto'}})]})
+    ]})];
+    return new Table({width:{size:CW,type:WidthType.DXA},columnWidths:W,rows:[hdrRow,...dataRows]});
+  }
+
+  // Policy table
+  function policyTable(){
+    const items=[
+      {icon:'⚠',text:'An article cannot be withdrawn after the corresponding author has been notified of acceptance. Once accepted, the article will proceed to publication regardless of any withdrawal request.',warn:true},
+      {icon:'⚠',text:'A fee may be charged for withdrawal requests submitted more than 15 days after the manuscript entered peer review, to cover editorial processing costs.',warn:true},
+      {icon:'ℹ',text:'A submitted manuscript will not be withdrawn from peer review until a complete and signed withdrawal form has been received and acknowledged by the editorial office.',warn:false},
+      {icon:'ℹ',text:'Authors must not assume their manuscript has been withdrawn until they have received a formal acknowledgement from the editorial office.',warn:false},
+      {icon:'ℹ',text:'The Chief Editor must be informed via this signed form, with valid rationale, before any withdrawal is processed. Requests by email alone will not be accepted.',warn:false},
+    ];
+    return new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[400,CW-400],rows:
+      items.map((it,i)=>new TableRow({children:[
+        new TableCell({width:{size:400,type:WidthType.DXA},shading:{fill:it.warn?'FFF0D0':LIGHT,type:ShadingType.CLEAR},margins:cm(80,140,80,140),verticalAlign:VerticalAlign.CENTER,borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[F(it.icon,{size:24,color:it.warn?WARNBD:MED})],alignment:AlignmentType.CENTER,spacing:{line:276,lineRule:'auto'}})]}),
+        new TableCell({width:{size:CW-400,type:WidthType.DXA},shading:{fill:it.warn?WARN:WHITE,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[F(it.text,{size:20,color:it.warn?WARNTEXT:'333333'})],alignment:AlignmentType.JUSTIFIED,spacing:{line:480,lineRule:'auto'}})]})
+      ]}))
+    });
+  }
+
+  // ─── BUILD ──────────────────────────────────────────────────
+  const doc = new Document({
+    styles:{default:{document:{run:{font:'Aptos',size:22}}}},
+    sections:[{
+      properties:{page:{size:{width:A4W,height:A4H},margin:{top:MAR,right:MAR,bottom:MAR,left:MAR}}},
+      children:[
+
+        // Cover header
+        new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[Math.round(CW*.6),CW-Math.round(CW*.6)],rows:[
+          new TableRow({children:[
+            new TableCell({width:{size:Math.round(CW*.6),type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(200,260,200,260),verticalAlign:VerticalAlign.CENTER,borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[
+              new Paragraph({children:[FB('Pedagogical Perspective',{color:WHITE,size:34})],spacing:{after:60,line:276,lineRule:'auto'}}),
+              new Paragraph({children:[FI('PedPer  •  ISSN: 2822-4841  •  pedagogicalperspective.com',{color:'C9C0F0',size:18})],spacing:{line:276,lineRule:'auto'}})
+            ]}),
+            new TableCell({width:{size:CW-Math.round(CW*.6),type:WidthType.DXA},shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(200,260,200,260),verticalAlign:VerticalAlign.CENTER,borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[
+              new Paragraph({children:[FB('ARTICLE WITHDRAWAL FORM',{color:GOLD,size:24})],alignment:AlignmentType.RIGHT,spacing:{after:40,line:276,lineRule:'auto'}}),
+              new Paragraph({children:[FI('Formal Request by Corresponding Author',{color:'C9C0F0',size:18})],alignment:AlignmentType.RIGHT,spacing:{line:276,lineRule:'auto'}})
+            ]})
+          ]}),
+          new TableRow({children:[new TableCell({gridSpan:2,shading:{fill:GOLD,type:ShadingType.CLEAR},margins:cm(6,0,6,0),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[F(' ')],spacing:{line:240,lineRule:'auto'}})]})]}),
+        ]}),
+        sp(140),
+
+        // Warning
+        warnCell('⚠  This form must be completed in full and signed by all co-authors before submission. Incomplete forms will not be processed. Submit to: editor@pedagogicalperspective.com'),
+        sp(160),
+
+        // 1. Manuscript Info
+        secBar('1.  MANUSCRIPT INFORMATION',''),
+        metaRow([
+          ['Manuscript ID',data.msId],
+          ['Current Status',data.msStatus],
+          ['Manuscript Title',data.msTitle],
+          ['Date of Submission',data.dateSubmitted||'—'],
+          ['Date of This Request',data.dateRequest||'—'],
+          ['Corresponding Author',data.corrAuthor],
+        ],2),
+        sp(200),
+
+        // 2. Withdrawal Letter
+        secBar('2.  FORMAL WITHDRAWAL LETTER','Address to the Chief Editor'),
+        wrapCell(
+          data.withdrawalLetter.split('\n').filter(l=>l.trim()).map(line=>
+            new Paragraph({children:[F(line)],alignment:AlignmentType.JUSTIFIED,spacing:{line:480,lineRule:'auto'}})
+          )
+        ),
+        sp(200),
+
+        // 3. Reason
+        secBar('3.  REASON FOR WITHDRAWAL',''),
+        reasonTable(data.reasonValue),
+        sp(100),
+        wrapCell([
+          new Paragraph({children:[FB('Detailed Explanation',{color:DARK,size:20})],spacing:{after:80,line:276,lineRule:'auto'}}),
+          ...data.reasonDetail.split('\n').filter(l=>l.trim()).map(line=>
+            new Paragraph({children:[F(line)],alignment:AlignmentType.JUSTIFIED,spacing:{line:480,lineRule:'auto'}})
+          )
+        ]),
+        sp(200),
+
+        // 4. Declaration
+        secBar('4.  CORRESPONDING AUTHOR DECLARATION',''),
+        warnCell('⚿  By signing below, the corresponding author confirms that: (1) the information provided is accurate and complete; (2) all co-authors have been informed of and have consented to this withdrawal request; (3) the manuscript has not been published elsewhere; and (4) there are no ethical obligations that prevent withdrawal.'),
+        sp(80),
+        new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[Math.round(CW*.4),Math.round(CW*.4),CW-Math.round(CW*.8)],rows:[
+          new TableRow({children:[
+            new TableCell({shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FB('Corresponding Author',{color:WHITE,size:20})],spacing:{line:276,lineRule:'auto'}})]}),
+            new TableCell({shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FB('Email',{color:WHITE,size:20})],spacing:{line:276,lineRule:'auto'}})]}),
+            new TableCell({shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FB('Date',{color:WHITE,size:20})],alignment:AlignmentType.RIGHT,spacing:{line:276,lineRule:'auto'}})]})
+          ]}),
+          new TableRow({children:[
+            new TableCell({shading:{fill:LIGHT,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:sBd(LINE),bottom:sBd(MED,6),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[F(data.declName,{size:20})],spacing:{line:276,lineRule:'auto'}})]}),
+            new TableCell({shading:{fill:WHITE,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:sBd(LINE),bottom:sBd(MED,6),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[FI(data.declEmail,{color:'444444',size:20})],spacing:{line:276,lineRule:'auto'}})]}),
+            new TableCell({shading:{fill:LIGHT,type:ShadingType.CLEAR},margins:cm(80,160,80,160),borders:{top:sBd(LINE),bottom:sBd(MED,6),left:sBd(METABD),right:sBd(METABD)},children:[new Paragraph({children:[F(data.declDate||'—',{size:20})],alignment:AlignmentType.RIGHT,spacing:{line:276,lineRule:'auto'}})]})
+          ]}),
+          new TableRow({children:[
+            new TableCell({gridSpan:3,shading:{fill:'FAFAFE',type:ShadingType.CLEAR},margins:cm(100,160,100,160),borders:{top:sBd(LINE),bottom:sBd(LINE),left:sBd(METABD),right:sBd(METABD)},children:[
+              new Paragraph({children:[FB('Signature / Initial: ',{color:DARK,size:20}),FI('[Sign here on printed copy]',{color:MUTED,size:20})],spacing:{line:480,lineRule:'auto'}})
+            ]})
+          ]})
+        ]}),
+        sp(200),
+
+        // 5. Co-author consent
+        secBar('5.  CO-AUTHOR CONSENT','All co-authors must be listed'),
+        new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[CW],rows:[new TableRow({children:[new TableCell({width:{size:CW,type:WidthType.DXA},shading:{fill:LIGHT,type:ShadingType.CLEAR},margins:cm(80,220,80,220),borders:{top:sBd(METABD),left:{style:BorderStyle.SINGLE,size:4,color:METABD},bottom:sBd(LINE),right:sBd(METABD)},children:[new Paragraph({children:[FI('All co-authors must individually confirm their agreement to withdraw the manuscript. Signatures / initials must be added on the printed copy.',{color:MUTED,size:20})],spacing:{line:276,lineRule:'auto'}})]})]})]
+        }),
+        coauthorTable(data.coauthors),
+        sp(200),
+
+        // 6. Policy
+        secBar('6.  EDITORIAL POLICY ON WITHDRAWAL',''),
+        policyTable(),
+        sp(200),
+
+        // Footer
+        new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[Math.round(CW*.65),CW-Math.round(CW*.65)],rows:[new TableRow({children:[
+          new TableCell({shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(90,200,90,200),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FI('Pedagogical Perspective (PedPer)  •  editor@pedagogicalperspective.com',{color:'C9C0F0',size:18})],spacing:{line:276,lineRule:'auto'}})]}),
+          new TableCell({shading:{fill:DARK,type:ShadingType.CLEAR},margins:cm(90,200,90,200),borders:{top:noBd(),bottom:noBd(),left:noBd(),right:noBd()},children:[new Paragraph({children:[FI('ISSN: 2822-4841',{color:'C9C0F0',size:18})],alignment:AlignmentType.RIGHT,spacing:{line:276,lineRule:'auto'}})]})
+        ]})]})
+
+      ]
+    }]
+  });
+
+  return await Packer.toBlob(doc);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Send email
+// ═══════════════════════════════════════════════════════════════
+async function sendEmail(data){
+  const reason = REASON_LABELS[data.reasonValue] || data.reasonValue;
+  const body = `PedPer Article Withdrawal Request\n==================================\nManuscript ID : ${data.msId}\nTitle         : ${data.msTitle}\nStatus        : ${data.msStatus}\nAuthor        : ${data.corrAuthor} <${data.authorEmail}>\nReason        : ${reason}\n\nDetailed Explanation:\n${data.reasonDetail}`.trim();
+
+  await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    access_key:'50b20f12-c947-406a-9d87-96ca8d298262',
+    subject:'PedPer — Your Article Withdrawal Form is Ready',
+    from_name:'Pedagogical Perspective',
+    email:data.authorEmail,
+    replyto:'editor@pedagogicalperspective.com',
+    message:`Dear ${data.corrAuthor},\n\nYour Article Withdrawal Form has been generated and downloaded.\n\n${body}\n\nPlease sign the form and submit it to:\neditor@pedagogicalperspective.com\n\nKind regards,\nPedagogical Perspective Editorial Office`
+  })});
+
+  await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    access_key:'50b20f12-c947-406a-9d87-96ca8d298262',
+    subject:`PedPer — Withdrawal Request: ${data.msId} — ${data.msTitle.substring(0,50)}`,
+    from_name:'PedPer Withdrawal Form',
+    email:'editor@pedagogicalperspective.com',
+    replyto:data.authorEmail,
+    message:body
+  })});
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Submit
+// ═══════════════════════════════════════════════════════════════
+const g=id=>document.getElementById(id)?.value.trim()||'';
+
+document.getElementById('wd-form').addEventListener('submit',async function(e){
+  e.preventDefault();
+  document.getElementById('form-err-banner').classList.remove('show');
+  if(!validate()){
+    document.getElementById('form-err-banner').classList.add('show');
+    document.querySelector('.err-msg.show')?.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+
+  ['step1','step2','step3','step4','step5'].forEach(id=>document.getElementById(id).className='step done');
+
+  const reasonEl = document.querySelector('input[name="wd-reason"]:checked');
+  const coauthors = Array.from(document.querySelectorAll('#ca-rows .coauthor-row')).map(row=>{
+    const inputs=row.querySelectorAll('input');
+    return {name:inputs[0]?.value.trim()||'',date:inputs[1]?.value.trim()||''};
+  }).filter(c=>c.name);
+
+  const data={
+    msId:g('ms-id'), msStatus:g('ms-status'), msTitle:g('ms-title'),
+    dateSubmitted:g('date-submitted'), dateRequest:g('date-request'),
+    corrAuthor:g('corr-author'), authorEmail:g('author-email'),
+    withdrawalLetter:g('withdrawal-letter'),
+    reasonValue:reasonEl?.value||'', reasonDetail:g('reason-detail'),
+    declName:g('decl-name'), declEmail:g('decl-email'), declDate:g('decl-date'),
+    coauthors,
+  };
+
+  const btn=document.getElementById('submit-btn');
+  const label=document.getElementById('submit-label');
+  const spinner=document.getElementById('submit-spinner');
+  btn.disabled=true; spinner.style.display='block';
+  label.textContent='Generating document…'; setProgress(20);
+
+  try{
+    const blob=await buildDocx(data); setProgress(65);
+    const safe=(data.msId||'Withdrawal').replace(/[^a-zA-Z0-9\-]/g,'_');
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url;
+    a.download=`PedPer_Withdrawal_${safe}.docx`;
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url);document.body.removeChild(a);},2000);
+    setProgress(80);
+
+    label.textContent='Sending email…';
+    await sendEmail(data); setProgress(100);
+
+    setTimeout(()=>{
+      document.getElementById('wd-form').style.display='none';
+      const ss=document.getElementById('success-screen');
+      ss.style.display='block';
+      document.getElementById('success-email').textContent=data.authorEmail;
+      ss.scrollIntoView({behavior:'smooth',block:'start'});
+    },400);
+  }catch(err){
+    console.error(err);
+    btn.disabled=false; spinner.style.display='none';
+    label.textContent='⬇ Download Form & Send Email';
+    document.getElementById('progress-wrap').style.display='none';
+    alert('Error: '+err.message);
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
+// Reset
+// ═══════════════════════════════════════════════════════════════
+function resetForm(){
+  document.getElementById('wd-form').reset();
+  document.getElementById('wd-form').style.display='block';
+  document.getElementById('success-screen').style.display='none';
+  document.getElementById('progress-wrap').style.display='none';
+  document.getElementById('submit-btn').disabled=false;
+  document.getElementById('submit-label').textContent='⬇ Download Form & Send Email';
+  document.getElementById('submit-spinner').style.display='none';
+  ['step1','step2','step3','step4','step5'].forEach(id=>document.getElementById(id).className='step');
+  document.getElementById('step1').className='step active';
+  document.querySelectorAll('.reason-item').forEach(r=>r.classList.remove('selected'));
+  document.getElementById('ca-rows').innerHTML=''; caCounter=0;
+  const d=new Date();
+  const today=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+  document.getElementById('date-request').value=today;
+  document.getElementById('decl-date').value=today;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
